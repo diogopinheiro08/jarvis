@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>NEO — Painel Central</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #050a08; --bg-panel: #08120e; --line: #163a2b; --line-dim: #0e2419;
+    --accent: #39ff8f; --accent-dim: #1a7a4d; --accent-glow: rgba(57,255,143,0.35);
+    --text: #c9ffe0; --text-dim: #5f9a7d; --text-faint: #35594a; --warn: #ffb84d;
+    --font-display: 'Chakra Petch', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family: var(--font-mono); overflow-x:hidden; }
+  #rain{ position:fixed; inset:0; z-index:0; opacity:0.05; pointer-events:none; }
+  .app{ position:relative; z-index:1; max-width:1440px; margin:0 auto; padding:22px 26px 14px; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:22px; }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{ width:34px; height:34px; border:1px solid var(--accent-dim); border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; color:var(--accent); box-shadow: 0 0 12px var(--accent-glow) inset; }
+  .brand-text .t1{ font-family:var(--font-display); font-weight:600; letter-spacing:2px; font-size:15px; color:var(--text); }
+  .brand-text .t2{ font-size:10px; color:var(--text-faint); letter-spacing:3px; margin-top:2px; }
+  nav{ display:flex; gap:6px; }
+  nav a{ font-family:var(--font-display); font-size:12px; letter-spacing:1.5px; color:var(--text-dim); text-decoration:none; padding:7px 16px; border:1px solid transparent; border-radius:2px; cursor:default; }
+  nav a.active{ color:var(--accent); border-color:var(--accent-dim); background:rgba(57,255,143,0.06); }
+  .clock{ text-align:right; }
+  .clock .time{ font-family:var(--font-display); font-size:22px; color:var(--accent); letter-spacing:1px; }
+  .clock .date{ font-size:10px; color:var(--text-faint); letter-spacing:1px; margin-top:2px; }
+  .grid{ display:grid; grid-template-columns: 300px 1fr 320px; gap:18px; }
+  .col{ display:flex; flex-direction:column; gap:16px; }
+  .panel{ background:var(--bg-panel); border:1px solid var(--line); border-radius:3px; padding:14px 16px 16px; position:relative; }
+  .panel::before{ content:''; position:absolute; top:0; left:14px; width:26px; height:2px; background:var(--accent); }
+  .panel h3{ margin:0 0 12px; font-family:var(--font-display); font-size:11px; letter-spacing:2px; color:var(--text-dim); font-weight:600; }
+  .stat-row{ margin-bottom:12px; } .stat-row:last-child{ margin-bottom:0; }
+  .stat-label{ display:flex; justify-content:space-between; font-size:11px; margin-bottom:5px; color:var(--text); }
+  .stat-label span:last-child{ color:var(--accent); }
+  .bar{ height:4px; background:var(--line-dim); border-radius:2px; overflow:hidden; }
+  .bar i{ display:block; height:100%; background:var(--accent); box-shadow:0 0 6px var(--accent-glow); }
+  .conn{ display:flex; align-items:center; justify-content:space-between; font-size:11px; padding:6px 0; border-bottom:1px solid var(--line-dim); }
+  .conn:last-child{ border-bottom:none; }
+  .dot{ width:6px; height:6px; border-radius:50%; display:inline-block; margin-right:8px; }
+  .dot.on{ background:var(--accent); box-shadow:0 0 6px var(--accent-glow); } .dot.off{ background:#4a4a4a; }
+  .conn-name{ display:flex; align-items:center; color:var(--text); }
+  .conn-state{ color:var(--text-faint); font-size:10px; letter-spacing:1px; }
+  .core-wrap{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:6px; }
+  .core{ position:relative; width:340px; height:340px; margin-bottom:14px; }
+  .ring{ position:absolute; border:1px solid var(--line); border-radius:50%; top:50%; left:50%; transform:translate(-50%,-50%); }
+  .ring.r1{ width:340px; height:340px; border-color:var(--line-dim); }
+  .ring.r2{ width:270px; height:270px; border-style:dashed; animation:spin 60s linear infinite; }
+  .ring.r3{ width:200px; height:200px; border-color:var(--accent-dim); }
+  @keyframes spin{ to{ transform:translate(-50%,-50%) rotate(360deg); } }
+  .core-center{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+  .core-center .n{ font-family:var(--font-display); font-size:30px; font-weight:700; letter-spacing:5px; color:var(--accent); text-shadow:0 0 18px var(--accent-glow); }
+  .core-center .s{ font-size:8.5px; letter-spacing:2px; color:var(--text-faint); margin-top:4px; }
+  .core-center .pulse-dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); margin:8px auto 0; animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:0.3; } 50%{ opacity:1; } }
+
+  .chat-panel{ width:100%; max-width:640px; border:1px solid var(--line); border-radius:3px; background:var(--bg-panel); display:flex; flex-direction:column; height:300px; }
+  .chat-log{ flex:1; overflow-y:auto; padding:12px 14px; font-size:11.5px; display:flex; flex-direction:column; gap:10px; }
+  .msg{ max-width:90%; line-height:1.5; }
+  .msg.user{ align-self:flex-end; color:var(--text); }
+  .msg.user .who{ color:var(--text-faint); }
+  .msg.neo{ align-self:flex-start; color:var(--text); }
+  .msg .who{ font-family:var(--font-display); font-size:9px; letter-spacing:1.5px; color:var(--accent); margin-bottom:3px; }
+  .msg.pending{ color:var(--text-faint); font-style:italic; }
+  .chat-input{ display:flex; border-top:1px solid var(--line); }
+  .chat-input input{ flex:1; background:transparent; border:none; outline:none; color:var(--text); font-family:var(--font-mono); font-size:12px; padding:12px 14px; }
+  .chat-input button{ background:none; border:none; color:var(--accent); font-family:var(--font-display); font-size:11px; letter-spacing:1.5px; padding:0 18px; cursor:pointer; }
+  .chat-input button:disabled{ color:var(--text-faint); cursor:default; }
+
+  .task{ display:flex; align-items:flex-start; gap:9px; padding:7px 0; border-bottom:1px solid var(--line-dim); font-size:11px; }
+  .task:last-of-type{ border-bottom:none; }
+  .task input{ margin-top:2px; accent-color: var(--accent); }
+  .task .t{ color:var(--text); } .task .d{ color:var(--text-faint); font-size:9.5px; margin-top:2px; }
+  .shift-box{ border:1px solid var(--line-dim); border-radius:3px; padding:10px 12px; }
+  .shift-box .day{ font-family:var(--font-display); font-size:13px; color:var(--accent); }
+  .shift-box .hrs{ font-size:11px; color:var(--text-dim); margin-top:3px; }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div class="brand-text"><div class="t1">NEO</div><div class="t2">AGENTE CENTRAL · V1</div></div>
+    </div>
+    <nav><a class="active">PRINCIPAL</a><a>CÉREBRO</a><a>PROJETOS</a><a>DIA A DIA</a><a>CONFIG</a></nav>
+    <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="date">a carregar</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="panel">
+        <h3>CÉREBRO · OBSIDIAN</h3>
+        <div class="stat-row"><div class="stat-label"><span>Notas no vault</span><span id="note-count">—</span></div></div>
+        <div class="stat-row"><div class="stat-label"><span>Última alteração</span><span id="last-mod">—</span></div></div>
+        <div class="stat-row"><div class="stat-label"><span>Estado da ligação</span><span id="vault-state">a verificar…</span></div></div>
+      </div>
+      <div class="panel">
+        <h3>LIGAÇÕES ATIVAS</h3>
+        <div class="conn"><span class="conn-name"><i class="dot on"></i>Obsidian (leitura)</span><span class="conn-state">ONLINE</span></div>
+        <div class="conn"><span class="conn-name"><i class="dot on"></i>Claude API</span><span class="conn-state">ONLINE</span></div>
+        <div class="conn"><span class="conn-name"><i class="dot off"></i>Part-Time Scripts</span><span class="conn-state">FASE 2</span></div>
+        <div class="conn"><span class="conn-name"><i class="dot off"></i>Google Calendar</span><span class="conn-state">FASE 2</span></div>
+      </div>
+    </div>
+
+    <div class="col core-wrap">
+      <div class="core">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="core-center">
+          <div class="n">NEO</div>
+          <div class="s">AGENTE CENTRAL</div>
+          <div class="pulse-dot"></div>
+        </div>
+      </div>
+
+      <div class="chat-panel">
+        <div class="chat-log" id="chat-log">
+          <div class="msg neo"><div class="who">NEO</div>Olá. Já estou ligado ao teu vault Obsidian — pergunta-me o que quiseres sobre as tuas notas ou projetos.</div>
+        </div>
+        <div class="chat-input">
+          <input id="chat-text" type="text" placeholder="Escreve um comando para o Neo…" />
+          <button id="chat-send">ENVIAR</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h3>PRÓXIMO TURNO</h3>
+        <div class="shift-box"><div class="day">Sexta-feira, 31 Jul</div><div class="hrs">14:00 — 18:00 (exemplo — fase 2 liga isto à app real)</div></div>
+      </div>
+      <div class="panel">
+        <h3>LEMBRETES</h3>
+        <div class="task"><input type="checkbox"><div><div class="t">Enviar relatório CasiTech</div><div class="d">Segunda 9:00</div></div></div>
+        <div class="task"><input type="checkbox"><div><div class="t">Atualizar vault — projeto Valorant</div><div class="d">Hoje</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function tick(){
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('pt-PT');
+    document.getElementById('date').textContent = now.toLocaleDateString('pt-PT', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
+  }
+  tick(); setInterval(tick, 1000);
+
+  // estado real do vault
+  async function loadVaultStatus(){
+    try{
+      const res = await fetch('/api/vault/status');
+      const data = await res.json();
+      if(data.error){ document.getElementById('vault-state').textContent = 'erro: ' + data.error; return; }
+      document.getElementById('note-count').textContent = data.noteCount;
+      document.getElementById('last-mod').textContent = data.lastModified ? new Date(data.lastModified).toLocaleString('pt-PT') : '—';
+      document.getElementById('vault-state').textContent = 'ligado';
+    }catch(e){
+      document.getElementById('vault-state').textContent = 'sem ligação ao servidor';
+    }
+  }
+  loadVaultStatus();
+
+  // chat real
+  const log = document.getElementById('chat-log');
+  const input = document.getElementById('chat-text');
+  const sendBtn = document.getElementById('chat-send');
+
+  function addMsg(who, text, pending=false){
+    const div = document.createElement('div');
+    div.className = 'msg ' + (who === 'Tu' ? 'user' : 'neo') + (pending ? ' pending' : '');
+    div.innerHTML = '<div class="who">' + who.toUpperCase() + '</div>' + text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  async function send(){
+    const text = input.value.trim();
+    if(!text) return;
+    input.value = '';
+    sendBtn.disabled = true;
+    addMsg('Tu', text);
+    const pendingEl = addMsg('Neo', 'a pensar…', true);
+    try{
+      const res = await fetch('/api/chat', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      pendingEl.remove();
+      addMsg('Neo', data.reply || ('Erro: ' + data.error));
+    }catch(e){
+      pendingEl.remove();
+      addMsg('Neo', 'Não consegui contactar o servidor do Neo. Confirma que o "npm start" está a correr.');
+    }
+    sendBtn.disabled = false;
+  }
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') send(); });
+
+  // chuva de fundo, subtil
+  const canvas = document.getElementById('rain');
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const chars = 'アイウエオカキクケコ01NEO'.split('');
+  const fontSize = 15;
+  let columns = Math.floor(canvas.width / fontSize);
+  let drops = Array(columns).fill(1);
+  function draw(){
+    ctx.fillStyle = 'rgba(5,10,8,0.08)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#39ff8f';
+    ctx.font = fontSize + 'px monospace';
+    for(let i=0;i<drops.length;i++){
+      const t = chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(t, i*fontSize, drops[i]*fontSize);
+      if(drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i]=0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw, 60);
+</script>
+</body>
+</html>
