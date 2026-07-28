@@ -134,3 +134,17 @@ PRÓXIMOS PASSOS (Fase 2, ainda por fazer):
    background
 
 Quero continuar a partir daqui — vamos avançar para a Fase 2.
+
+
+# Copia este ficheiro para ".env" e preenche os valores
+
+# A tua chave da API da Anthropic (console.anthropic.com)
+ANTHROPIC_API_KEY=
+
+# Caminho completo para a pasta do teu vault Obsidian
+# Windows exemplo:  C:\Users\ojota\Documents\ObsidianVault
+# Mac/Linux exemplo: /Users/ojota/ObsidianVault
+OBSIDIAN_VAULT_PATH=
+
+# Porta onde o Neo vai correr localmente (opcional)
+PORT=3000
